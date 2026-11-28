@@ -1,0 +1,9 @@
+**/bin/
+**/obj/
+.git
+frontend-publish
+release
+Leaflet.Frontend
+*.db*
+*.db-wal
+*.db-shm

@@ -11,10 +11,17 @@ namespace InvoiceSystem.Infrastructure.Services;
 
 public class QuestPdfInvoiceGenerator : IPdfInvoiceGenerator
 {
-    static QuestPdfInvoiceGenerator()
+   static QuestPdfInvoiceGenerator()
+{
+    try
     {
         QuestPDF.Settings.License = LicenseType.Community;
     }
+    catch
+    {
+        // Prevent startup crash if native PDF libraries are unavailable
+    }
+}
 
     private readonly AppDbContext _context;
 
@@ -56,7 +63,7 @@ public class QuestPdfInvoiceGenerator : IPdfInvoiceGenerator
                 page.Size(PageSizes.A4);
                 page.Margin(2, Unit.Centimetre);
                 page.PageColor(Colors.White);
-                page.DefaultTextStyle(x => x.FontSize(10).FontFamily("Arial").FontColor(Colors.Grey.Darken3));
+                page.DefaultTextStyle(x => x.FontSize(10).FontFamily("DejaVu Sans").FontColor(Colors.Grey.Darken3));
 
                 page.Header().Row(row =>
                 {
