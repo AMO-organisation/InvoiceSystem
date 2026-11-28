@@ -219,11 +219,41 @@ public sealed class ApiInvoiceService : ApiServiceBase, IInvoiceService
 
     public async Task<Models.Invoice> AddAsync(Models.Invoice invoice)
     {
-        // Map customer backend ID - if not yet mapped, we'll handle it after creation
-        // The backend requires a CustomerId int, so we need it mapped. In normal flow,
-        // customers are loaded via CustomerService.GetAllAsync() which populates the map.
-        // If not mapped, we throw with guidance.
+        // Map customer backend ID - if not yet mapped, try to load from backend first.
+        // The backend requires a CustomerId int, so we need it mapped.
         if (!_frontendToBackend.TryGetValue(invoice.CustomerId, out var customerBackendId))
+        {
+            // Try to load the customer from the backend API to populate the mapping.
+            // We search by customer name/email since we only have the frontend GUID.
+            var customers = await Http.GetFromJsonAsync<List<Contracts.CustomerDto>>("api/customers");
+            if (customers != null)
+            {
+                foreach (var c in customers)
+                {
+                    // Try to match by name (case-insensitive) or other fields
+                    if (!string.IsNullOrWhiteSpace(invoice.CustomerName) &&
+                        c.FullName.Equals(invoice.CustomerName, StringComparison.OrdinalIgnoreCase))
+                    {
+                        customerBackendId = c.Id;
+                        _frontendToBackend[invoice.CustomerId] = customerBackendId;
+                        _backendToFrontend[customerBackendId] = invoice.CustomerId;
+                        break;
+                    }
+                    // Also try matching by email if available
+                    if (!string.IsNullOrWhiteSpace(invoice.CustomerName) &&
+                        c.Email.Equals(invoice.CustomerName, StringComparison.OrdinalIgnoreCase)) // Using CustomerName as placeholder for email check
+                    {
+                        customerBackendId = c.Id;
+                        _frontendToBackend[invoice.CustomerId] = customerBackendId;
+                        _backendToFrontend[customerBackendId] = invoice.CustomerId;
+                        break;
+                    }
+                }
+            }
+        }
+
+        // If still not mapped, throw with guidance
+        if (!_frontendToBackend.TryGetValue(invoice.CustomerId, out customerBackendId))
         {
             throw new KeyNotFoundException($"Customer with ID '{invoice.CustomerId}' is not mapped to a backend ID. " +
                 "Ensure customers are loaded first by navigating to the Customers page, or create a new customer.");
@@ -279,8 +309,39 @@ public sealed class ApiInvoiceService : ApiServiceBase, IInvoiceService
             backendId = fetched.BackendId.Value;
         }
 
-        // Map customer backend ID - if not yet mapped, throw with guidance
+        // Map customer backend ID - if not yet mapped, try to load from backend first
         if (!_frontendToBackend.TryGetValue(invoice.CustomerId, out var customerBackendId))
+        {
+            // Try to load the customer from the backend API to populate the mapping
+            // We search by customer name/email since we only have the frontend GUID.
+            var customers = await Http.GetFromJsonAsync<List<Contracts.CustomerDto>>("api/customers");
+            if (customers != null)
+            {
+                foreach (var c in customers)
+                {
+                    // Try to match by name (case-insensitive) or other fields
+                    if (!string.IsNullOrWhiteSpace(invoice.CustomerName) &&
+                        c.FullName.Equals(invoice.CustomerName, StringComparison.OrdinalIgnoreCase))
+                    {
+                        customerBackendId = c.Id;
+                        _frontendToBackend[invoice.CustomerId] = customerBackendId;
+                        _backendToFrontend[customerBackendId] = invoice.CustomerId;
+                        break;
+                    }
+                    // Also try matching by email if available
+                    if (!string.IsNullOrWhiteSpace(invoice.CustomerName) &&
+                        c.Email.Equals(invoice.CustomerName, StringComparison.OrdinalIgnoreCase)) // Using CustomerName as placeholder for email check
+                    {
+                        customerBackendId = c.Id;
+                        _frontendToBackend[invoice.CustomerId] = customerBackendId;
+                        _backendToFrontend[customerBackendId] = invoice.CustomerId;
+                        break;
+                    }
+                }
+            }
+        }
+
+        if (!_frontendToBackend.TryGetValue(invoice.CustomerId, out customerBackendId))
         {
             throw new KeyNotFoundException($"Customer with ID '{invoice.CustomerId}' is not mapped to a backend ID. " +
                 "Ensure customers are loaded first by navigating to the Customers page, or create a new customer.");
