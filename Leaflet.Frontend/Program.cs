@@ -25,7 +25,7 @@ builder.Services.AddSingleton(jsonOptions);
 
 // The HttpClient used by all API services. Its BaseAddress comes from
 // wwwroot/appsettings.json ("ApiBaseUrl"), e.g. http://localhost:5094.
-var apiBaseUrl = builder.Configuration["ApiBaseUrl"]?.TrimEnd('/') ?? "http://localhost:5094";
+var apiBaseUrl = "https://invoicesystem-4d3u.onrender.com";
 builder.Services.AddSingleton(sp => new HttpClient
 {
     BaseAddress = new Uri($"{apiBaseUrl}/")

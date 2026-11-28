@@ -1,0 +1,3 @@
+[build]
+  command = "curl -sSL https://dot.net/v1/dotnet-install.sh | bash /dev/stdin --channel 10.0 && ~/.dotnet/dotnet publish Leaflet.Frontend -c Release -o release"
+  publish = "release/wwwroot"
