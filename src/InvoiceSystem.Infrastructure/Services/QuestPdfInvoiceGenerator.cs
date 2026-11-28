@@ -11,17 +11,20 @@ namespace InvoiceSystem.Infrastructure.Services;
 
 public class QuestPdfInvoiceGenerator : IPdfInvoiceGenerator
 {
-   static QuestPdfInvoiceGenerator()
-{
-    try
+private static readonly Exception? _questPdfInitError;
+
+    static QuestPdfInvoiceGenerator()
     {
-        QuestPDF.Settings.License = LicenseType.Community;
+        try
+        {
+            QuestPDF.Settings.License = LicenseType.Community;
+        }
+        catch (Exception ex)
+        {
+            _questPdfInitError = ex;
+            Console.Error.WriteLine($"QuestPDF init warning: {ex}");
+        }
     }
-    catch
-    {
-        // Prevent startup crash if native PDF libraries are unavailable
-    }
-}
 
     private readonly AppDbContext _context;
 
@@ -32,6 +35,11 @@ public class QuestPdfInvoiceGenerator : IPdfInvoiceGenerator
 
     public async Task<byte[]> GenerateInvoicePdfAsync(Invoice invoice)
     {
+        if (_questPdfInitError != null)
+        {
+            throw new InvalidOperationException($"QuestPDF failed to initialize: {_questPdfInitError.InnerException?.Message ?? _questPdfInitError.Message}", _questPdfInitError);
+        }
+        
         var profile = await _context.CompanyProfiles.FirstOrDefaultAsync();
         if (profile == null)
         {
